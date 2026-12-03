@@ -131,3 +131,40 @@ class ClassFile:
             return ''
         name_idx = struct.unpack('>H', e.raw)[0]
         return self.utf8(name_idx)
+
+
+    # ---------------------------------------------------------------- 成员表
+
+    def _members(self, offset: int) -> tuple[list[dict], int]:
+        """从 offset 处解析 fields/methods 数组，返回 (成员列表, 结束偏移)。"""
+        (count,) = struct.unpack_from('>H', self.rest, offset)
+        offset += 2
+        out = []
+        for _ in range(count):
+            access, name_idx, desc_idx, attr_count = struct.unpack_from(
+                '>HHHH', self.rest, offset)
+            offset += 8
+            for _ in range(attr_count):
+                _an, alen = struct.unpack_from('>HI', self.rest, offset)
+                offset += 6 + alen
+            out.append({'access': access, 'name': self.utf8(name_idx),
+                        'descriptor': self.utf8(desc_idx)})
+        return out, offset
+
+    def _body_offsets(self) -> tuple[int, int]:
+        pos = 6                                     # access_flags + this + super
+        (ic,) = struct.unpack_from('>H', self.rest, pos)
+        pos += 2 + ic * 2                           # interfaces
+        fields_at = pos
+        _fields, after_fields = self._members(fields_at)
+        return fields_at, after_fields
+
+    def fields(self) -> list[dict]:
+        at, _ = self._body_offsets()
+        members, _end = self._members(at)
+        return members
+
+    def methods(self) -> list[dict]:
+        _at, after_fields = self._body_offsets()
+        members, _end = self._members(after_fields)
+        return members

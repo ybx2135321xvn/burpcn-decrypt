@@ -9,6 +9,8 @@ from collections import Counter
 
 from .classfile import ClassFile
 from .deobf import is_obfuscated
+from .names import analyze_names, field_rate, method_rate
+from .strings import analyze_strings, verdict as str_verdict
 
 FEATURES = {
     'javaagent 入口': [b'Premain-Class', b'premain', b'Instrumentation'],
@@ -50,6 +52,8 @@ def analyze(jar_path: str) -> dict:
                     if any(p in s for p in pats):
                         feature_hits[name] += 1
 
+    info['names'] = analyze_names(jar_path)
+    info['strcheck'] = analyze_strings(jar_path)
     info['strings'] = len(strings)
     info['features'] = dict(feature_hits)
     uniq = sorted({s for s in strings if 20 <= len(s) <= 200}, key=len, reverse=True)
@@ -69,6 +73,15 @@ def to_markdown(jar_path: str, info: dict, dict_rows: int | None = None) -> str:
     lines.append('| 常量池字符串数 | %d |' % info['strings'])
     if dict_rows is not None:
         lines.append('| 汉化词条 | %d |' % dict_rows)
+    nm = info.get('names')
+    if nm:
+        lines.append('| 方法混淆率 | %.1f%%（%d/%d） |'
+                     % (method_rate(nm), nm['obf_methods'], nm['methods']))
+        lines.append('| 字段混淆率 | %.1f%%（%d/%d） |'
+                     % (field_rate(nm), nm['obf_fields'], nm['fields']))
+    sc = info.get('strcheck')
+    if sc:
+        lines.append('| 字符串加密 | %s |' % str_verdict(sc))
     lines.append('')
 
     man = info['manifest']

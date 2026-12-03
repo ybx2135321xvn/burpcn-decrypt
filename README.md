@@ -25,6 +25,8 @@ features : Swing 界面改写=75, 授权/Keygen=20, javaagent 入口=7, 类转�
 | `dict` | 导出 `zh_CN.properties`（3408 条）为 JSON / TSV，可直接进翻译工具或 Excel |
 | `patch` | 把 `English::::中文` 覆盖文件合并回 jar，用于给汉化包打补丁（和 [BurpCN 词表工作区] 同一套格式） |
 | `graph` | 类依赖图：从 manifest 的 `Premain-Class` 出发，输出注入链树或 Mermaid，附出度排行（改动风险最高的类） |
+| `names` | 类/方法/字段混淆率统计（方法靠 `name_index` 引用，所以只统计不改名） |
+| `strings` | 字符串加密检测：`static String[]` + `(I)String` 解密函数双特征 → 判定是否加密 |
 | （库）`verify_jar` | 自检：每个 class 的 `this_class` 与路径一致、内部引用可解析 |
 
 ## 它不做什么（别被名字骗了）
@@ -65,6 +67,28 @@ python cli.py patch  path/to/burpsuiteloader.jar my_overrides.properties -o out/
 ```bash
 java -jar cfr.jar out/deobf.jar --outputdir src/
 ```
+
+## 方法名与字符串
+
+```
+$ python cli.py names burpsuiteloader.jar
+类        : 112
+方法      : 1182 个，其中混淆 831 个（70.3%）
+字段      : 1144 个，其中混淆 607 个（53.1%）
+
+方法名最乱的类：
+  com/burp/loader/chs/TranslationService 68/108 个方法名被混淆
+  o/IoIol0oooOl                          55/65 个方法名被混淆（整类混淆）
+```
+
+```
+$ python cli.py strings burpsuiteloader.jar
+字符串常量: 642
+判定      : 无字符串加密，常量池里的字符串是明文
+```
+
+有意思的点：`TranslationService` 类名是可读的，但**内部 108 个方法里有 68 个名字被混淆**——
+这正是"直接读反编译结果看不懂"的原因，光改类名不够。
 
 ## 看懂注入链
 

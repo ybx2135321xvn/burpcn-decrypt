@@ -20,6 +20,8 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from burpcn_decrypt import dict as dictmod
 from burpcn_decrypt.deobf import deobfuscate_jar
 from burpcn_decrypt import graph as graphmod
+from burpcn_decrypt import names as namesmod
+from burpcn_decrypt import strings as stringsmod
 from burpcn_decrypt.report import analyze, to_markdown
 
 
@@ -109,6 +111,37 @@ def cmd_graph(args) -> int:
     return 0
 
 
+def cmd_names(args) -> int:
+    st = namesmod.analyze_names(args.jar)
+    print('类        :', st['classes'])
+    print('方法      : %d 个，其中混淆 %d 个（%.1f%%）'
+          % (st['methods'], st['obf_methods'], namesmod.method_rate(st)))
+    print('字段      : %d 个，其中混淆 %d 个（%.1f%%）'
+          % (st['fields'], st['obf_fields'], namesmod.field_rate(st)))
+    print()
+    print('方法名最乱的类：')
+    for name, obf, total, is_obf in st['worst'][: args.top]:
+        print('  %-34s %d/%d 个方法名被混淆%s' % (name, obf, total, '（整类混淆）' if is_obf else ''))
+    return 0
+
+
+def cmd_strings(args) -> int:
+    data = stringsmod.analyze_strings(args.jar)
+    print('字符串常量:', data['string_consts'])
+    print('判定      :', stringsmod.verdict(data))
+    if data['encrypted']:
+        print()
+        print('命中加密特征的类：')
+        for n in data['encrypted'][:20]:
+            print('  ', n)
+    if data['suspect']:
+        print()
+        print('只命中单特征（可疑）：')
+        for n in data['suspect'][:10]:
+            print('  ', n)
+    return 0
+
+
 def main(argv=None) -> int:
     p = argparse.ArgumentParser(prog='burpcn-decrypt', description='BurpSuiteCN loader 脱壳与汉化词典工具')
     sub = p.add_subparsers(dest='cmd', required=True)
@@ -148,6 +181,15 @@ def main(argv=None) -> int:
     g.add_argument('--depth', type=int, default=3)
     g.add_argument('--limit', type=int, default=40)
     g.set_defaults(func=cmd_graph)
+
+    nm = sub.add_parser('names', help='类/方法/字段混淆率')
+    nm.add_argument('jar')
+    nm.add_argument('--top', type=int, default=8)
+    nm.set_defaults(func=cmd_names)
+
+    sc = sub.add_parser('strings', help='字符串加密检测')
+    sc.add_argument('jar')
+    sc.set_defaults(func=cmd_strings)
 
     args = p.parse_args(argv)
     return args.func(args)

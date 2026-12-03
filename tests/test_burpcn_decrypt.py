@@ -18,6 +18,8 @@ from burpcn_decrypt.classfile import ClassFile
 from burpcn_decrypt.deobf import deobfuscate_jar, is_obfuscated, verify_jar
 from burpcn_decrypt import dict as dictmod
 from burpcn_decrypt import graph as graphmod
+from burpcn_decrypt import names as namesmod
+from burpcn_decrypt import strings as stringsmod
 
 SRC = '''
 package o;
@@ -129,6 +131,23 @@ class TestGraph(unittest.TestCase):
         self.assertEqual(graphmod.reachable(adj, 'a/A'), {'a/A': 0})
         self.assertIn('graph LR', graphmod.to_mermaid(adj, 'a/A'))
         self.assertIn('a/A', graphmod.to_text_tree(adj, 'a/A'))
+
+
+class TestNamesAndStrings(unittest.TestCase):
+    def test_obfuscated_names(self):
+        self.assertTrue(namesmod.looks_obfuscated('lIl01II1lo'))
+        self.assertTrue(namesmod.looks_obfuscated('Zpi'))
+        self.assertFalse(namesmod.looks_obfuscated('premain'))
+        self.assertFalse(namesmod.looks_obfuscated('<init>'))
+        self.assertFalse(namesmod.looks_obfuscated('TranslationService'))
+
+    def test_verdict_states(self):
+        self.assertIn('无字符串加密', stringsmod.verdict(
+            {'encrypted': [], 'suspect': [], 'plain': 5, 'string_consts': 10}))
+        self.assertIn('存在字符串加密', stringsmod.verdict(
+            {'encrypted': ['a'], 'suspect': [], 'plain': 0, 'string_consts': 1}))
+        self.assertIn('可疑', stringsmod.verdict(
+            {'encrypted': [], 'suspect': ['a'], 'plain': 0, 'string_consts': 1}))
 
 
 if __name__ == '__main__':

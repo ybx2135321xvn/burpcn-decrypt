@@ -9,6 +9,9 @@
 | 混淆类占比 | 97.3% |
 | 常量池字符串数 | 6140 |
 | 汉化词条 | 3408 |
+| 方法混淆率 | 79.4%（939/1182） |
+| 字段混淆率 | 84.0%（961/1144） |
+| 字符串加密 | 可疑（9 个类只命中单特征） |
 
 ## 注入入口
 
@@ -41,6 +44,6 @@
 - `(Ljava/lang/ClassLoader;Ljava/lang/String;Ljava/lang/Class;Ljava/security/ProtectionDomain;[B)[B`
 - `(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lo/lOlIll1OI0oOol;Lo/lOlIll1OI0oOol;I)V`
 - `(Lo/IoIol0oooOl;Lo/lIo11OoIlOo;Lo/lIo11OoIlOo;Lo/lIo11OoIlOo;Lo/lIo11OoIlOo;Lo/l1Ioo0O1Iol;)V`
+- `(Lo/IoIol0oooOl;ILjava/lang/String;Ljava/lang/String;Ljava/lang/String;[Ljava/lang/String;I)V`
 - `(Ljava/lang/Runnable;JJLjava/util/concurrent/TimeUnit;)Ljava/util/concurrent/ScheduledFuture;`
 - `(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILjava/lang/String;)Ljava/lang/String;`
-- `(Lo/IoIol0oooOl;ILjava/lang/String;Ljava/lang/String;Ljava/lang/String;[Ljava/lang/String;I)V`
